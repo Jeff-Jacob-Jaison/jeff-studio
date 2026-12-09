@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Jeff's Room</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -529,6 +529,87 @@
         opacity: 0;
       }
     }
+
+    /* ── Mobile & Portrait Optimization ── */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mobile-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px), (max-aspect-ratio: 4/3) {
+      .stage {
+        left: 44%;
+      }
+
+      .intro-wordmark {
+        font-size: clamp(4.8rem, 24vw, 10rem);
+      }
+
+      .intro-tagline {
+        font-size: clamp(1.1rem, 4.6vw, 1.6rem);
+      }
+
+      .hero-idle-bubble {
+        min-width: 170px;
+        max-width: 215px;
+        padding: 12px 18px 20px;
+      }
+
+      .hero-idle-text {
+        font-size: 11.5px;
+      }
+
+      .hero-tooltip {
+        width: 135px;
+        height: 86px;
+      }
+
+      .hero-tooltip-label {
+        font-size: 13px;
+      }
+
+      .mobile-nav {
+        position: fixed;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px;
+        border-radius: 999px;
+        background: rgba(17, 20, 27, 0.78);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(250, 243, 234, 0.16);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      .mobile-nav a {
+        text-decoration: none;
+        color: #faf3ea;
+        font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: 999px;
+        transition: background 0.2s ease, color 0.2s ease;
+        white-space: nowrap;
+      }
+
+      .mobile-nav a.is-primary {
+        background: linear-gradient(135deg, #e0462e 0%, #f2a950 100%);
+        color: #11141b;
+      }
+
+      .mobile-nav a:active {
+        transform: scale(0.96);
+      }
+    }
   </style>
 </head>
 
@@ -645,7 +726,12 @@
       <div class="cinema-grain" aria-hidden="true"></div>
     </div>
 
-    <video id="heroVideo" class="hero-source" autoplay muted loop playsinline preload="auto"></video>
+    <nav class="mobile-nav" aria-label="Quick navigation">
+    <a href="https://jeffjacobjaison.vercel.app/" class="is-primary">About Me</a>
+    <a href="pages/projects.html">My Projects</a>
+  </nav>
+
+  <video id="heroVideo" class="hero-source" autoplay muted loop playsinline preload="auto"></video>
 
     <script src="scripts/hero_data.js"></script>
     <script>
@@ -1121,8 +1207,10 @@
 
       function positionBubble() {
         const rect = canvas.getBoundingClientRect();
-        bubble.style.left = (rect.left + rect.width * 0.62) + 'px';
-        bubble.style.top = (rect.top + rect.height * 0.20) + 'px';
+        const rawLeft = rect.left + rect.width * 0.62;
+        const maxLeft = Math.max(12, window.innerWidth - 225);
+        bubble.style.left = Math.min(rawLeft, maxLeft) + 'px';
+        bubble.style.top = Math.max(84, rect.top + rect.height * 0.20) + 'px';
       }
 
       if (hoverTooltip) {
