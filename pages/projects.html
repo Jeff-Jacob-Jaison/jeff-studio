@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Projects — Room 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-ink: #11141b;
+      --bg-elevated: rgba(24, 29, 40, 0.74);
+      --border: rgba(245, 230, 211, 0.14);
+      --border-hover: rgba(242, 169, 80, 0.48);
+      --text-primary: #faf3ea;
+      --text-secondary: rgba(250, 243, 234, 0.76);
+      --text-muted: rgba(250, 243, 234, 0.52);
+      --vermilion: #e0462e;
+      --amber: #f2a950;
+      --font-display: 'Syne', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 85% 12%, rgba(224, 70, 46, 0.15) 0%, transparent 42%),
+        radial-gradient(circle at 15% 85%, rgba(242, 169, 80, 0.12) 0%, transparent 45%),
+        var(--bg-ink);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 1.75rem clamp(1.25rem, 4vw, 2.5rem) 4rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2.25rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.accent {
+      background: rgba(242, 169, 80, 0.16);
+      border-color: rgba(242, 169, 80, 0.45);
+    }
+
+    .header {
+      margin-bottom: 2rem;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4.2vw, 3.1rem);
+      line-height: 1.08;
+      margin-bottom: 0.65rem;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      max-width: 54ch;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.75rem;
+    }
+
+    .filters {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      background: rgba(250, 243, 234, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.45rem 0.95rem;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn.active {
+      background: var(--vermilion);
+      border-color: var(--vermilion);
+      color: #fff;
+    }
+
+    .search {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      padding: 0.5rem 1.05rem;
+      min-width: 230px;
+      outline: none;
+    }
+
+    .search:focus {
+      border-color: var(--amber);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .project-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.6rem;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font: inherit;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .project-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--amber);
+    }
+
+    .project-card h2 {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      margin: 0.35rem 0 0.5rem;
+    }
+
+    .project-card p {
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      background: rgba(250, 243, 234, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.28rem 0.7rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      z-index: 100;
+    }
+
+    .modal {
+      max-width: 560px;
+      width: 100%;
+      background: #171b26;
+      border: 1px solid var(--border-hover);
+      border-radius: 22px;
+      padding: 1.85rem;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .close-btn {
+      cursor: pointer;
+      background: rgba(250, 243, 234, 0.08);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: 999px;
+      padding: 0.35rem 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .modal p {
+      color: var(--text-secondary);
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .search { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    const PROJECTS = [
+      {
+        id: 'room-03',
+        category: 'Creative Dev',
+        year: '2026',
+        title: 'Room 03 Interactive Scene',
+        summary: 'Real-time WebGL video compositing with edge-connected flood-fill keying inside a 16:9 locked room.',
+        details: 'Built a custom HTML5 + WebGL fragment shader pipeline that composites an animated character directly into an illustrated room without a server, keeping interior highlights intact.',
+        tags: ['WebGL', 'GLSL', 'Canvas', 'HTML5']
+      },
+      {
+        id: 'fuji-ds',
+        category: 'Design Systems',
+        year: '2026',
+        title: 'Fuji Horizon Design System',
+        summary: 'Warm dark-mode token architecture, accessible UI primitives, and fluid editorial typography.',
+        details: 'Designed a complete multi-theme token set inspired by golden-hour palettes—pairing high-contrast ink surfaces with vermilion and amber interactive states.',
+        tags: ['React', 'Design Tokens', 'CSS Architecture']
+      },
+      {
+        id: 'kissa-audio',
+        category: 'Web & UI',
+        year: '2026',
+        title: 'Kissa Lo-Fi Deck',
+        summary: 'Minimalist browser audio player modeled after Japanese jazz listening bars and analog vinyl.',
+        details: 'Crafted tactile rotary controls, live waveform visualizers, and keyboard-first playback shortcuts for distraction-free focus sessions.',
+        tags: ['React', 'Web Audio API', 'Motion UI']
+      },
+      {
+        id: 'apex-911',
+        category: 'Web & UI',
+        year: '2025',
+        title: 'Apex 911 Archive',
+        summary: 'Editorial showcase for air-cooled classics, scale model photography, and poster typography.',
+        details: 'Responsive grid gallery with smooth shared-element transitions, spec comparisons, and high-DPI poster previews.',
+        tags: ['TypeScript', 'Editorial UI', 'Responsive Grid']
+      }
+    ];
+
+    const CATEGORIES = ['All', 'Creative Dev', 'Web & UI', 'Design Systems'];
+
+    function ProjectsPage() {
+      const [category, setCategory] = useState('All');
+      const [query, setQuery] = useState('');
+      const [selected, setSelected] = useState(null);
+
+      const filtered = useMemo(() => {
+        return PROJECTS.filter((p) => {
+          const matchCat = category === 'All' || p.category === category;
+          const q = query.trim().toLowerCase();
+          const matchQ = !q ||
+            p.title.toLowerCase().includes(q) ||
+            p.summary.toLowerCase().includes(q) ||
+            p.tags.some((t) => t.toLowerCase().includes(q));
+          return matchCat && matchQ;
+        });
+      }, [category, query]);
+
+      return (
+        <div className="wrap">
+          <nav className="topbar">
+            <a href="../index.html" className="nav-btn">&larr; Back to Room</a>
+            <a href="about.html" className="nav-btn accent">About Me &rarr;</a>
+          </nav>
+
+          <header className="header">
+            <p className="eyebrow">Selected Work &bull; Ultrawide Desk</p>
+            <h1>My Projects</h1>
+            <p className="subtitle">
+              Interactive web experiments, design systems, and creative builds crafted at the desk.
+            </p>
+          </header>
+
+          <div className="controls">
+            <div className="filters" role="group" aria-label="Filter projects">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`filter-btn ${category === cat ? 'active' : ''}`}
+                  onClick={() => setCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              className="search"
+              placeholder="Search projects or tags..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search projects"
+            />
+          </div>
+
+          <section className="grid">
+            {filtered.map((project) => (
+              <button
+                key={project.id}
+                type="button"
+                className="project-card"
+                onClick={() => setSelected(project)}
+              >
+                <div>
+                  <div className="card-top">
+                    <span>{project.category}</span>
+                    <span>{project.year}</span>
+                  </div>
+                  <h2>{project.title}</h2>
+                  <p>{project.summary}</p>
+                </div>
+                <div className="tags">
+                  {project.tags.map((tag) => (
+                    <span key={tag} className="tag">{tag}</span>
+                  ))}
+                </div>
+              </button>
+            ))}
+          </section>
+
+          {selected && (
+            <div className="modal-backdrop" onClick={() => setSelected(null)}>
+              <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+                <div className="modal-head">
+                  <div>
+                    <div className="eyebrow">{selected.category} &bull; {selected.year}</div>
+                    <h2>{selected.title}</h2>
+                  </div>
+                  <button type="button" className="close-btn" onClick={() => setSelected(null)}>
+                    Close
+                  </button>
+                </div>
+                <p>{selected.details}</p>
+                <div className="tags">
+                  {selected.tags.map((tag) => (
+                    <span key={tag} className="tag">{tag}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ProjectsPage />);
+  </script>
+</body>
+</html>

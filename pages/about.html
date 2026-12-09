@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Me — Room 03</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-ink: #11141b;
+      --bg-elevated: rgba(24, 29, 40, 0.72);
+      --border: rgba(245, 230, 211, 0.14);
+      --border-hover: rgba(242, 169, 80, 0.45);
+      --text-primary: #faf3ea;
+      --text-secondary: rgba(250, 243, 234, 0.76);
+      --text-muted: rgba(250, 243, 234, 0.52);
+      --vermilion: #e0462e;
+      --amber: #f2a950;
+      --font-display: 'Syne', system-ui, sans-serif;
+      --font-sans: 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(242, 169, 80, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(224, 70, 46, 0.14) 0%, transparent 45%),
+        var(--bg-ink);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 1.75rem clamp(1.25rem, 4vw, 2.5rem) 4rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.accent {
+      background: rgba(224, 70, 46, 0.18);
+      border-color: rgba(224, 70, 46, 0.5);
+    }
+
+    .hero-card {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 2.25rem;
+      align-items: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .avatar-box {
+      background: radial-gradient(circle at 50% 35%, rgba(242, 169, 80, 0.2), rgba(18, 22, 31, 0.9));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-box img {
+      width: 100%;
+      max-width: 220px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 0.75rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.08;
+      margin-bottom: 0.85rem;
+    }
+
+    .bio {
+      color: var(--text-secondary);
+      font-size: 1.02rem;
+      margin-bottom: 1.35rem;
+      max-width: 56ch;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-btn {
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      background: rgba(250, 243, 234, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.5rem 1.05rem;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--vermilion);
+      border-color: var(--vermilion);
+      color: #fff;
+    }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.4rem;
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
+    }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--amber);
+      margin-bottom: 0.45rem;
+      display: block;
+    }
+
+    .card h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .skills-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .skill-pill {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      background: rgba(250, 243, 234, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 780px) {
+      .hero-card { grid-template-columns: 1fr; text-align: center; }
+      .avatar-box { max-width: 240px; margin: 0 auto; }
+      .panel-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const SECTIONS = {
+      story: [
+        {
+          kicker: '01 / CRAFT',
+          title: 'Design-First Engineering',
+          body: 'I build interactive web experiences, tactile interfaces, and clean front-end architecture with a focus on warmth and motion.'
+        },
+        {
+          kicker: '02 / RHYTHM',
+          title: 'Golden Hour Sessions',
+          body: 'Best work happens with lo-fi vinyl spinning, fresh black coffee in hand, and zero unnecessary noise on screen.'
+        },
+        {
+          kicker: '03 / OBSESSION',
+          title: 'Micro-Details Matter',
+          body: 'From 1:64 scale Porsche models on the shelf to sub-pixel alignment in CSS, every small detail earns its place.'
+        }
+      ],
+      setup: [
+        {
+          kicker: 'DISPLAY',
+          title: 'Ultrawide Sunset Canvas',
+          body: '34-inch curved ultrawide paired with a custom white-frame rig, tuned for side-by-side code and live visual previews.'
+        },
+        {
+          kicker: 'AUDIO',
+          title: 'Bookshelf Monitors & Cans',
+          body: 'Near-field studio monitors and closed-back headphones for late-night builds, city pop, and ambient soundscapes.'
+        },
+        {
+          kicker: 'DESK',
+          title: 'Warm Oak & Matte Black',
+          body: 'Clean mechanical keyboard, oversized desk mat, and warm ambient lighting that keeps long sessions comfortable.'
+        }
+      ],
+      interests: [
+        {
+          kicker: 'AUTOMOTIVE',
+          title: 'Air-Cooled Classics',
+          body: 'Collecting 1:64 die-cast Porsches and studying timeless industrial design lines.'
+        },
+        {
+          kicker: 'CULTURE',
+          title: 'Anime & Manga',
+          body: 'Inspired by bold ink outlines, expressive lighting, and atmospheric slice-of-life storytelling.'
+        },
+        {
+          kicker: 'MUSIC',
+          title: 'Vinyl & Lo-Fi Beats',
+          body: 'Curating warm analog records, jazz-hop instrumentals, and rainy-day focus playlists.'
+        }
+      ]
+    };
+
+    const SKILLS = [
+      'React', 'TypeScript', 'HTML5 / CSS3', 'WebGL Shaders',
+      'Design Systems', 'Motion UI', 'Canvas 2D', 'Responsive Layout'
+    ];
+
+    function AboutPage() {
+      const [activeTab, setActiveTab] = useState('story');
+
+      return (
+        <div className="wrap">
+          <nav className="topbar">
+            <a href="../index.html" className="nav-btn">&larr; Back to Room</a>
+            <a href="projects.html" className="nav-btn accent">View My Projects &rarr;</a>
+          </nav>
+
+          <section className="hero-card">
+            <div className="avatar-box">
+              <img src="Hero.png" alt="Illustrated portrait sitting in chair with coffee" />
+            </div>
+            <div>
+              <div className="eyebrow">
+                <span className="dot" />
+                <span>About Me &bull; Room 03</span>
+              </div>
+              <h1>Hey, welcome to my corner.</h1>
+              <p className="bio">
+                I&rsquo;m a creative developer &amp; interface designer who loves blending crisp code,
+                warm visual storytelling, and subtle motion into memorable web experiences.
+              </p>
+              <div className="skills-bar">
+                {SKILLS.map((skill) => (
+                  <span key={skill} className="skill-pill">{skill}</span>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <div className="tabs" role="tablist" aria-label="About sections">
+            {[
+              { id: 'story', label: '01. Story' },
+              { id: 'setup', label: '02. The Setup' },
+              { id: 'interests', label: '03. Interests' }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <section className="panel-grid">
+            {SECTIONS[activeTab].map((item) => (
+              <article key={item.title} className="card">
+                <span className="card-kicker">{item.kicker}</span>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </article>
+            ))}
+          </section>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<AboutPage />);
+  </script>
+</body>
+</html>

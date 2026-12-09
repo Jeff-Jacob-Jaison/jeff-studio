@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jeff's Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@700&family=Syne:wght@700;800&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000;
+    }
+
+    /* 16:9 stage locked to Room_v3_animated.mp4 (1920x1080) so the character
+       never drifts relative to the desk and rug when the window resizes. */
+    .stage {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: max(100vw, 177.777778vh);
+      height: max(100vh, 56.25vw);
+      overflow: hidden;
+    }
+
+    .room-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Subtle contact shadow under the chair wheels & sneaker on the rug */
+    .hero-shadow {
+      position: absolute;
+      left: 58.2%;
+      top: 86.2%;
+      transform: translate(-50%, -50%);
+      width: 14.5%;
+      height: 4.2%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center,
+          rgba(12, 14, 20, 0.52) 0%,
+          rgba(12, 14, 20, 0.24) 55%,
+          rgba(12, 14, 20, 0) 100%);
+      filter: blur(4px);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Transparent hero canvas cropped cleanly inside the 600x1080 active strip */
+    .hero-canvas {
+      position: absolute;
+      left: 73%;
+      top: 30%;
+      transform: translateX(-50%);
+      height: 62%;
+      aspect-ratio: 600 / 1080;
+      width: auto;
+      display: block;
+      z-index: 5;
+      cursor: default;
+    }
+
+    /* Speech-bubble tooltip – shown by JS on canvas hover */
+    .hero-tooltip {
+      position: fixed;
+      transform: translate(-100%, -100%) scale(0.78);
+      transform-origin: 85% 95%;
+      width: 170px;
+      height: 108px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-tooltip.visible {
+      opacity: 1;
+      transform: translate(-100%, -100%) scale(1);
+    }
+
+    .hero-tooltip svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .hero-tooltip-label {
+      position: relative;
+      z-index: 1;
+      font-family: 'Syne', 'Inter', system-ui, sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #1a1d24;
+      margin-top: -12px;
+      margin-left: -4px;
+      white-space: nowrap;
+    }
+
+    /* Clickable overlay on monitor → My Projects (GlareHover) */
+    .laptop-hitbox {
+      position: absolute;
+      left: 40.45%;
+      top: 39.3%;
+      width: 22.7%;
+      height: 13.4%;
+      z-index: 4;
+      cursor: pointer;
+      border-radius: 4px;
+      overflow: hidden;
+      isolation: isolate;
+      text-decoration: none;
+      background: transparent;
+    }
+
+    .glare-hover__glare {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      opacity: 0;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .glare-hover__band {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      will-change: transform;
+    }
+
+    .glare-hover__rim {
+      position: absolute;
+      inset: 0;
+      padding: 1px;
+      border-radius: inherit;
+      -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+      -webkit-mask-clip: content-box, border-box;
+      -webkit-mask-composite: xor;
+      mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+      mask-clip: content-box, border-box;
+      mask-composite: exclude;
+    }
+
+    /* Hidden source video element for WebGL texture upload */
+    .hero-source {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ── Melon.studio-inspired Intro Overlay (Jeff's Room palette) ── */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #11141b;
+      color: #faf3ea;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1.5rem, 3.5vw, 3rem);
+      overflow: hidden;
+      font-family: 'Inter', system-ui, sans-serif;
+      transition: transform 0.85s cubic-bezier(0.76, 0, 0.24, 1),
+        opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+
+    .intro-overlay.is-exiting {
+      transform: translateY(-100%);
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    .intro-overlay.is-done {
+      display: none;
+    }
+
+    /* Atmospheric glowing backdrop (vermilion + amber fading into deep ink) */
+    .intro-glow {
+      position: absolute;
+      inset: -15% -10% 18% -10%;
+      background:
+        radial-gradient(ellipse 72% 62% at 52% 18%, rgba(224, 70, 46, 0.92) 0%, rgba(224, 70, 46, 0.45) 42%, transparent 74%),
+        radial-gradient(ellipse 58% 48% at 24% 8%, rgba(242, 169, 80, 0.72) 0%, transparent 66%),
+        radial-gradient(ellipse 50% 45% at 85% 24%, rgba(242, 169, 80, 0.35) 0%, transparent 65%);
+      filter: blur(42px);
+      transform: scale(1.06);
+      opacity: 0;
+      animation: introGlowIn 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Subtle film-grain noise texture */
+    .intro-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.16;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .intro-topbar {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+
+    .intro-brand {
+      font-family: 'Syne', system-ui, sans-serif;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+      color: #faf3ea;
+      line-height: 1;
+    }
+
+    .intro-skip {
+      background: rgba(250, 243, 234, 0.08);
+      border: 1px solid rgba(250, 243, 234, 0.22);
+      color: #faf3ea;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .intro-skip:hover {
+      background: rgba(250, 243, 234, 0.16);
+      border-color: rgba(242, 169, 80, 0.65);
+    }
+
+    /* Monumental staggered display wordmark */
+    .intro-wordmark {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      width: 100%;
+      margin: auto 0;
+      font-family: 'Syne', system-ui, sans-serif;
+      font-weight: 800;
+      font-size: clamp(6.5rem, 25vw, 24rem);
+      line-height: 0.85;
+      letter-spacing: -0.055em;
+      user-select: none;
+      pointer-events: none;
+      overflow: hidden;
+      padding: 0.06em 0;
+    }
+
+    .intro-char {
+      display: inline-block;
+      background: linear-gradient(172deg,
+          rgba(250, 243, 234, 0.95) 0%,
+          rgba(250, 243, 234, 0.48) 52%,
+          rgba(250, 243, 234, 0.04) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      opacity: 0;
+      transform: translateY(55%) scale(0.76) rotate(-4deg);
+      transform-origin: 50% 85%;
+      animation: introCharRise 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: calc(var(--i, 0) * 140ms + 120ms);
+    }
+
+    .intro-char.is-dot {
+      background: linear-gradient(172deg,
+          rgba(242, 169, 80, 0.98) 0%,
+          rgba(224, 70, 46, 0.55) 70%,
+          rgba(224, 70, 46, 0.08) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+
+    /* Bottom editorial tagline + status metadata */
+    .intro-bottom {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .intro-tagline {
+      font-family: 'Inter', system-ui, sans-serif;
+      font-weight: 500;
+      font-size: clamp(1.35rem, 2.8vw, 2.35rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      color: #faf3ea;
+    }
+
+    .intro-meta {
+      text-align: right;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: clamp(0.72rem, 1vw, 0.85rem);
+      line-height: 1.6;
+      color: rgba(250, 243, 234, 0.68);
+    }
+
+    .intro-status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f2a950;
+      box-shadow: 0 0 10px rgba(242, 169, 80, 0.9);
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    /* Masked upward slide-in for lines */
+    .intro-mask {
+      display: block;
+      overflow: hidden;
+    }
+
+    .intro-mask-inner {
+      display: block;
+      transform: translateY(115%);
+      animation: introLineRise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: var(--d, 0.45s);
+    }
+
+    /* Sleek bottom progress bar */
+    .intro-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(250, 243, 234, 0.08);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .intro-progress-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #e0462e 0%, #f2a950 100%);
+      box-shadow: 0 0 12px rgba(242, 169, 80, 0.65);
+      transform-origin: left center;
+      transform: scaleX(0);
+      animation: introProgress 3.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes introProgress {
+      from {
+        transform: scaleX(0);
+      }
+
+      to {
+        transform: scaleX(1);
+      }
+    }
+
+    @keyframes introGlowIn {
+      from {
+        opacity: 0;
+        transform: scale(1.16) translateY(6%);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1.06) translateY(0);
+      }
+    }
+
+    @keyframes introCharRise {
+      0% {
+        opacity: 0;
+        transform: translateY(58%) scale(0.74) rotate(-5deg);
+      }
+
+      65% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes introLineRise {
+      from {
+        transform: translateY(115%);
+      }
+
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .intro-overlay {
+        transition: opacity 0.3s ease;
+      }
+
+      .intro-char,
+      .intro-mask-inner,
+      .intro-glow {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+
+    /* ── Cinematic Room Atmosphere (Vignette, Film Grain, Warm Light & Dust Motes) ── */
+    .stage {
+      transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .stage.is-entering {
+      transform: translate(-50%, -50%) scale(1.035);
+    }
+
+    .cinema-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 82% 78% at 52% 48%,
+          transparent 52%,
+          rgba(8, 10, 15, 0.38) 82%,
+          rgba(5, 7, 11, 0.72) 100%);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .cinema-bloom {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 45% 38% at 48% 42%, rgba(242, 169, 80, 0.09) 0%, transparent 70%),
+        radial-gradient(ellipse 35% 30% at 22% 18%, rgba(224, 70, 46, 0.06) 0%, transparent 70%);
+      mix-blend-mode: screen;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .cinema-grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    .cinema-motes {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      overflow: hidden;
+    }
+
+    .cinema-mote {
+      position: absolute;
+      width: var(--s, 3px);
+      height: var(--s, 3px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(250, 243, 234, 0.85) 0%, rgba(242, 169, 80, 0.25) 60%, transparent 100%);
+      opacity: 0;
+      animation: moteFloat var(--dur, 14s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    @keyframes moteFloat {
+      0% {
+        transform: translate3d(0, 12px, 0) scale(0.7);
+        opacity: 0;
+      }
+
+      20% {
+        opacity: var(--op, 0.45);
+      }
+
+      80% {
+        opacity: var(--op, 0.45);
+      }
+
+      100% {
+        transform: translate3d(var(--dx, 18px), -36px, 0) scale(1.1);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Melon.studio-inspired Intro Overlay -->
+  <div id="introOverlay" class="intro-overlay" role="dialog" aria-label="Intro">
+    <div class="intro-glow" aria-hidden="true"></div>
+    <div class="intro-grain" aria-hidden="true"></div>
+
+    <div class="intro-topbar">
+      <span class="intro-mask">
+        <span class="intro-mask-inner intro-brand" style="--d: 0.2s;">jeff.studio</span>
+      </span>
+    </div>
+
+    <div class="intro-wordmark" aria-hidden="true">
+      <span class="intro-char" style="--i: 0;">J</span><span class="intro-char" style="--i: 1;">e</span><span
+        class="intro-char" style="--i: 2;">f</span><span class="intro-char" style="--i: 3;">f</span><span
+        class="intro-char is-dot" style="--i: 4;">.</span>
+    </div>
+
+    <div class="intro-bottom">
+      <div class="intro-tagline">
+        <span class="intro-mask">
+          <span class="intro-mask-inner" style="--d: 0.55s;">I design and build</span>
+        </span>
+        <span class="intro-mask">
+          <span class="intro-mask-inner" style="--d: 0.75s;">interactive digital spaces.</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="intro-progress-track" aria-hidden="true">
+      <div class="intro-progress-bar"></div>
+    </div>
+  </div>
+
+  <div class="stage">
+      <div id="heroIdleBubble" class="hero-idle-bubble" aria-hidden="true">
+    <svg viewBox="0 0 280 96" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="idleComicHalftone" width="6" height="6" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.35" fill="#1a1d24" />
+        </pattern>
+      </defs>
+      <path d="M26 16 H258 Q272 16 272 30 V66 Q272 80 258 80 H64 L40 95 L50 80 H26 Q14 80 14 66 V30 Q14 16 26 16 Z"
+            fill="url(#idleComicHalftone)" opacity="0.85" />
+      <path d="M20 10 H252 Q264 10 264 22 V60 Q264 72 252 72 H56 L32 90 L42 72 H20 Q8 72 8 60 V22 Q8 10 20 10 Z"
+            fill="#faf3ea" stroke="#1a1d24" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M8 14 Q14 6 26 5" stroke="#1a1d24" stroke-width="2.4" stroke-linecap="round" />
+      <path d="M248 6 Q260 8 267 16" stroke="#1a1d24" stroke-width="2.5" stroke-linecap="round" />
+    </svg>
+    <span class="hero-idle-text text-type"><span id="idleTypedChars"></span></span>
+  </div>
+
+  <div id="roomStage" class="stage is-entering">
+      <video class="room-bg" autoplay muted loop playsinline preload="auto" poster="assets/images/Room v3.png">
+        <source src="assets/videos/Room_v3_animated.mp4" type="video/mp4" />
+      </video>
+
+      <div class="hero-shadow" aria-hidden="true"></div>
+      <canvas id="heroCanvas" class="hero-canvas" width="600" height="1080"></canvas>
+      <div id="heroTooltip" class="hero-tooltip" aria-hidden="true">
+        <svg viewBox="0 0 180 115" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="comicHalftone" width="6" height="6" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.35" fill="#1a1d24" />
+            </pattern>
+          </defs>
+          <!-- Halftone dot shadow offset bottom-right -->
+          <path
+            d="M96 18 C140 18 172 37 172 59 C172 80 144 96 105 97 L138 112 L120 94 C108 96 96 97 86 96 C44 96 14 79 14 57 C14 35 48 18 96 18 Z"
+            fill="url(#comicHalftone)" opacity="0.85" />
+          <!-- Main comic bubble with curved tail pointing down-right -->
+          <path
+            d="M88 12 C133 12 164 30 164 52 C164 71 141 85 112 88 L130 105 L100 88 C96 89 92 89 88 89 C43 89 10 72 10 51 C10 29 43 12 88 12 Z"
+            fill="#faf3ea" stroke="#1a1d24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" />
+          <!-- Comic motion/pop lines top-left -->
+          <path d="M12 24 Q20 14 34 10" stroke="#1a1d24" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M18 13 Q24 8 30 6" stroke="#1a1d24" stroke-width="3.5" stroke-linecap="round" />
+          <!-- Comic motion/pop lines top-right -->
+          <path d="M144 12 Q156 17 164 26" stroke="#1a1d24" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        <span class="hero-tooltip-label">About Me</span>
+      </div>
+
+      <!-- Clickable: Laptop/Monitor → My Projects page -->
+      <a href="pages/projects.html" class="laptop-hitbox" aria-label="My Projects">
+        <span class="glare-hover__glare" aria-hidden="true">
+          <span class="glare-hover__band"></span>
+          <span class="glare-hover__rim">
+            <span class="glare-hover__band glare-hover__band--rim"></span>
+          </span>
+        </span>
+      </a>
+
+      <!-- Cinematic atmosphere layers -->
+      <div class="cinema-bloom" aria-hidden="true"></div>
+      <div class="cinema-motes" aria-hidden="true">
+        <span class="cinema-mote"
+          style="left: 28%; top: 34%; --s: 3px; --dur: 13s; --delay: -2s; --dx: 16px; --op: 0.42;"></span>
+        <span class="cinema-mote"
+          style="left: 44%; top: 28%; --s: 2.5px; --dur: 16s; --delay: -6s; --dx: -14px; --op: 0.35;"></span>
+        <span class="cinema-mote"
+          style="left: 56%; top: 48%; --s: 3.5px; --dur: 15s; --delay: -4s; --dx: 20px; --op: 0.38;"></span>
+        <span class="cinema-mote"
+          style="left: 68%; top: 38%; --s: 2.5px; --dur: 18s; --delay: -9s; --dx: -12px; --op: 0.32;"></span>
+        <span class="cinema-mote"
+          style="left: 36%; top: 58%; --s: 3px; --dur: 14s; --delay: -11s; --dx: 14px; --op: 0.3;"></span>
+        <span class="cinema-mote"
+          style="left: 76%; top: 52%; --s: 2px; --dur: 17s; --delay: -3s; --dx: -18px; --op: 0.36;"></span>
+      </div>
+      <div class="cinema-vignette" aria-hidden="true"></div>
+      <div class="cinema-grain" aria-hidden="true"></div>
+    </div>
+
+    <video id="heroVideo" class="hero-source" autoplay muted loop playsinline preload="auto"></video>
+
+    <script src="scripts/hero_data.js"></script>
+    <script>
+      (function () {
+        const video = document.getElementById('heroVideo');
+        if (window.HERO_VIDEO_DATA_URI) {
+          video.src = window.HERO_VIDEO_DATA_URI;
+        } else {
+          video.src = 'assets/videos/Hero Animated v3.mp4';
+        }
+        const canvas = document.getElementById('heroCanvas');
+        const gl = canvas.getContext('webgl', {
+          alpha: true,
+          premultipliedAlpha: false,
+          antialias: true,
+          preserveDrawingBuffer: true
+        });
+
+        if (!gl) return;
+
+        // Cropped inside 1920x1080 Hero Animated v3.mp4 to exclude pillarbox edge lines
+        const CROP_X = 660;
+        const CROP_Y = 0;
+        const CROP_W = 600;
+        const CROP_H = 1080;
+
+        // 2x downsampled offscreen canvas (300x540) for sharp edge-connected flood-fill
+        // into narrow hair-spike & chair crevices while keeping interior whites opaque.
+        const MW = 300;
+        const MH = 540;
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = MW;
+        maskCanvas.height = MH;
+        const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+        const maskBytes = new Uint8Array(MW * MH);
+        const dilatedMask = new Uint8Array(MW * MH);
+        const queue = new Int32Array(MW * MH);
+
+        function buildExteriorMask() {
+          maskCtx.drawImage(video, CROP_X, CROP_Y, CROP_W, CROP_H, 0, 0, MW, MH);
+          const img = maskCtx.getImageData(0, 0, MW, MH).data;
+          maskBytes.fill(0);
+
+          let head = 0;
+          let tail = 0;
+
+          function isBg(idx) {
+            const p = idx * 4;
+            const r = img[p];
+            const g = img[p + 1];
+            const b = img[p + 2];
+            const maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
+            const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            return luma > 188 && (maxC - minC) < 34;
+          }
+
+          function seed(x, y) {
+            if (x < 0 || x >= MW || y < 0 || y >= MH) return;
+            const idx = y * MW + x;
+            if (maskBytes[idx] === 0 && isBg(idx)) {
+              maskBytes[idx] = 255;
+              queue[tail++] = idx;
+            }
+          }
+
+          // Seed outer borders + 2px inset to avoid compressed edge artifacts
+          for (let x = 0; x < MW; x++) {
+            seed(x, 0); seed(x, 1); seed(x, 2);
+            seed(x, MH - 1); seed(x, MH - 2); seed(x, MH - 3);
+          }
+          for (let y = 0; y < MH; y++) {
+            seed(0, y); seed(1, y); seed(2, y);
+            seed(MW - 1, y); seed(MW - 2, y); seed(MW - 3, y);
+          }
+
+          // Seed all enclosed checkerboard pockets found across all 261 frames:
+          // 1) under crossed knee, 2) elbow/pant gap (resting & moving),
+          // 3) raised arm/mug gap, 4) leg/chair-pole gap
+          const interiorSeeds = [
+            [0.203, 0.568],
+            [0.300, 0.439],
+            [0.310, 0.444],
+            [0.319, 0.447],
+            [0.386, 0.270],
+            [0.394, 0.259],
+            [0.438, 0.746]
+          ];
+          for (let s = 0; s < interiorSeeds.length; s++) {
+            const sx = Math.round(interiorSeeds[s][0] * MW);
+            const sy = Math.round(interiorSeeds[s][1] * MH);
+            for (let dy = -2; dy <= 2; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                seed(sx + dx, sy + dy);
+              }
+            }
+          }
+
+          while (head < tail) {
+            const idx = queue[head++];
+            const x = idx % MW;
+            const y = (idx - x) / MW;
+
+            if (x > 0) {
+              const n = idx - 1;
+              if (maskBytes[n] === 0 && isBg(n)) { maskBytes[n] = 255; queue[tail++] = n; }
+            }
+            if (x < MW - 1) {
+              const n = idx + 1;
+              if (maskBytes[n] === 0 && isBg(n)) { maskBytes[n] = 255; queue[tail++] = n; }
+            }
+            if (y > 0) {
+              const n = idx - MW;
+              if (maskBytes[n] === 0 && isBg(n)) { maskBytes[n] = 255; queue[tail++] = n; }
+            }
+            if (y < MH - 1) {
+              const n = idx + MW;
+              if (maskBytes[n] === 0 && isBg(n)) { maskBytes[n] = 255; queue[tail++] = n; }
+            }
+          }
+
+          // Dilate mask by 2px on 300x540 grid (4px full-res) to eliminate tiny edge particles
+          dilatedMask.set(maskBytes);
+          for (let y = 2; y < MH - 2; y++) {
+            const row = y * MW;
+            for (let x = 2; x < MW - 2; x++) {
+              const i = row + x;
+              if (
+                maskBytes[i] ||
+                maskBytes[i - 1] || maskBytes[i + 1] ||
+                maskBytes[i - 2] || maskBytes[i + 2] ||
+                maskBytes[i - MW] || maskBytes[i + MW] ||
+                maskBytes[i - MW * 2] || maskBytes[i + MW * 2]
+              ) {
+                dilatedMask[i] = 255;
+              }
+            }
+          }
+        }
+
+        const vsSource = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        varying vec2 vMaskUv;
+        void main() {
+          vec2 uv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+          vMaskUv = uv;
+          vUv = vec2(mix(${(CROP_X / 1920).toFixed(6)}, ${((CROP_X + CROP_W) / 1920).toFixed(6)}, uv.x), uv.y);
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+        const fsSource = `
+        precision mediump float;
+        uniform sampler2D uTex;
+        uniform sampler2D uMask;
+        varying vec2 vUv;
+        varying vec2 vMaskUv;
+
+        void main() {
+          // Discard outer border strip so no edge line can ever appear
+          if (vMaskUv.x < 0.01 || vMaskUv.x > 0.99 || vMaskUv.y < 0.006 || vMaskUv.y > 0.994) {
+            discard;
+          }
+
+          vec3 col = texture2D(uTex, vUv).rgb;
+          float ext = texture2D(uMask, vMaskUv).r;
+
+          float maxC = max(col.r, max(col.g, col.b));
+          float minC = min(col.r, min(col.g, col.b));
+          float sat = maxC - minC;
+          float luma = dot(col, vec3(0.299, 0.587, 0.114));
+
+          // Key out checkerboard + grey/white anti-aliased particles on exterior/pocket edges
+          float isChecker = smoothstep(0.42, 0.72, luma) * (1.0 - smoothstep(0.08, 0.20, sat));
+          float bgAlpha = clamp(ext * isChecker, 0.0, 1.0);
+          float alpha = 1.0 - smoothstep(0.08, 0.42, bgAlpha);
+
+          // Defringe remaining semi-transparent edge pixels toward dark ink
+          if (ext > 0.05 && alpha < 0.98 && sat < 0.15) {
+            col = mix(vec3(0.08, 0.07, 0.07), col, alpha);
+          }
+
+          gl_FragColor = vec4(col, alpha);
+        }
+      `;
+
+        function compileShader(type, src) {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, src);
+          gl.compileShader(shader);
+          return shader;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+        gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(
+          gl.ARRAY_BUFFER,
+          new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+          gl.STATIC_DRAW
+        );
+
+        const aPos = gl.getAttribLocation(program, 'aPos');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        function createTexture(unit) {
+          const tex = gl.createTexture();
+          gl.activeTexture(unit);
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          return tex;
+        }
+
+        const videoTex = createTexture(gl.TEXTURE0);
+        const maskTex = createTexture(gl.TEXTURE1);
+        gl.uniform1i(gl.getUniformLocation(program, 'uTex'), 0);
+        gl.uniform1i(gl.getUniformLocation(program, 'uMask'), 1);
+
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.clearColor(0, 0, 0, 0);
+
+        function render() {
+          if (video.readyState >= video.HAVE_CURRENT_DATA) {
+            buildExteriorMask();
+
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, videoTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, maskTex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, MW, MH, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, dilatedMask);
+
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+          requestAnimationFrame(render);
+        }
+
+        video.play().catch(() => { });
+        requestAnimationFrame(render);
+
+        /* ── Pixel-perfect click & hover on the character only ── */
+        const tooltip = document.getElementById('heroTooltip');
+
+        function isOpaqueAt(e) {
+          const rect = canvas.getBoundingClientRect();
+          const x = Math.round((e.clientX - rect.left) / rect.width * canvas.width);
+          const y = Math.round((e.clientY - rect.top) / rect.height * canvas.height);
+          if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) return false;
+          const px = new Uint8Array(4);
+          gl.readPixels(x, canvas.height - y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          return px[3] > 30; // alpha > ~12% means character pixel
+        }
+
+        canvas.addEventListener('click', function (e) {
+          if (isOpaqueAt(e)) {
+            window.location.href = 'about.html';
+            window.location.href = 'https://jeffjacobjaison.vercel.app/';
+          }
+        });
+
+        canvas.addEventListener('mousemove', function (e) {
+          if (isOpaqueAt(e)) {
+            canvas.style.cursor = 'pointer';
+            // Position tooltip at the top-left of his head
+            const rect = canvas.getBoundingClientRect();
+            tooltip.style.left = (rect.left + rect.width * 0.48) + 'px';
+            tooltip.style.top = (rect.top + rect.height * 0.22) + 'px';
+            tooltip.classList.add('visible');
+          } else {
+            canvas.style.cursor = 'default';
+            tooltip.classList.remove('visible');
+          }
+        });
+
+        canvas.addEventListener('mouseleave', function () {
+          canvas.style.cursor = 'default';
+          tooltip.classList.remove('visible');
+        });
+      })();
+
+      (function () {
+        const overlay = document.getElementById('introOverlay');
+        const skipBtn = document.getElementById('introSkipBtn');
+        if (!overlay) return;
+
+        let dismissed = false;
+        const EXIT_DURATION_MS = 850;
+        const AUTO_EXIT_DELAY_MS = 3800;
+
+        function dismissIntro() {
+          if (dismissed) return;
+          dismissed = true;
+          overlay.classList.add('is-exiting');
+          const stage = document.getElementById('roomStage');
+          if (stage) stage.classList.remove('is-entering');
+          setTimeout(() => {
+            overlay.classList.add('is-done');
+          }, EXIT_DURATION_MS);
+        }
+
+        const timer = setTimeout(dismissIntro, AUTO_EXIT_DELAY_MS);
+
+        if (skipBtn) {
+          skipBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            clearTimeout(timer);
+            dismissIntro();
+          });
+        }
+
+        overlay.addEventListener('click', function () {
+          clearTimeout(timer);
+          dismissIntro();
+        });
+
+        window.addEventListener('keydown', function (e) {
+          if (!dismissed && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) {
+            clearTimeout(timer);
+            dismissIntro();
+          }
+        });
+      })();
+
+      /* ── GlareHover sweep effect on Monitor ── */
+      (function () {
+        const root = document.querySelector('.laptop-hitbox');
+        const glare = root && root.querySelector('.glare-hover__glare');
+        const band = root && root.querySelector('.glare-hover__band:not(.glare-hover__band--rim)');
+        const rim = root && root.querySelector('.glare-hover__band--rim');
+        if (!root || !glare || !band || !rim) return;
+
+        const glareColor = '#ffffff';
+        const glareOpacity = 0.45;
+        const glareAngle = -60;
+        const glareSize = 30;
+        const softness = 0.45;
+        const transitionDuration = 700;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const smootherstep = t => t * t * t * (t * (t * 6 - 15) + 10);
+        const bump = (t, center, half) => {
+          const d = Math.abs(t - center);
+          return d >= half ? 0 : smootherstep(1 - d / half);
+        };
+        const twinProfile = t =>
+          bump(t, 0.36, 0.08 + 0.18 * softness) +
+          0.85 * bump(t, 0.7, 0.03 + 0.06 * softness) +
+          0.26 * bump(t, 0.5, 0.5);
+
+        function buildGradient(op) {
+          const stops = Array.from({ length: 33 }, (_, i) => {
+            const t = i / 32;
+            const alpha = Math.round(Math.min(1, twinProfile(t) * op) * 1000) / 10;
+            return `color-mix(in srgb, ${glareColor} ${alpha}%, transparent) ${(t * 100).toFixed(1)}%`;
+          });
+          return `linear-gradient(90deg, ${stops.join(', ')})`;
+        }
+
+        band.style.background = buildGradient(glareOpacity);
+        rim.style.background = buildGradient(Math.min(1, glareOpacity * 1.8));
+
+        const ease = t => (1 - Math.cos(Math.PI * t)) / 2;
+        const geometry = { band: 0, reach: 0, ux: 0, uy: -1, angle: glareAngle };
+        const state = { pos: -1e4, sweep: null };
+        let raf = 0;
+
+        function write() {
+          const tr = `translate(-50%, -50%) rotate(${geometry.angle - 90}deg) translateX(${state.pos.toFixed(2)}px)`;
+          band.style.transform = tr;
+          rim.style.transform = tr;
+          glare.style.opacity = '1';
+        }
+
+        function measure() {
+          const w = root.clientWidth;
+          const h = root.clientHeight;
+          const rad = (glareAngle * Math.PI) / 180;
+          const ux = Math.sin(rad);
+          const uy = -Math.cos(rad);
+          const diag = Math.hypot(w, h);
+          const b = Math.max(8, (diag * glareSize) / 100);
+          const reach = (Math.abs(w * ux) + Math.abs(h * uy)) / 2 + b / 2 + 2;
+          Object.assign(geometry, { band: b, reach, ux, uy, angle: glareAngle });
+          band.style.width = `${b}px`;
+          band.style.height = `${diag + b}px`;
+          rim.style.width = `${b}px`;
+          rim.style.height = `${diag + b}px`;
+          if (!state.sweep) state.pos = state.pos > 0 ? reach : -reach;
+          write();
+        }
+
+        function frame(now) {
+          if (!state.sweep) { raf = 0; return; }
+          const t = Math.min(1, (now - state.sweep.start) / state.sweep.duration);
+          state.pos = state.sweep.from + (state.sweep.to - state.sweep.from) * ease(t);
+          write();
+          if (t < 1) raf = requestAnimationFrame(frame);
+          else { state.sweep = null; raf = 0; }
+        }
+
+        function sweep(sign) {
+          if (reduced || !geometry.reach) return;
+          const end = sign * geometry.reach;
+          const from = state.sweep || Math.abs(state.pos) < geometry.reach ? state.pos : -end;
+          if (from === end) return;
+          const share = Math.abs(end - from) / (2 * geometry.reach);
+          state.sweep = {
+            from,
+            to: end,
+            start: performance.now(),
+            duration: Math.max(120, transitionDuration * share)
+          };
+          if (!raf) raf = requestAnimationFrame(frame);
+        }
+
+        function along(e) {
+          const rect = root.getBoundingClientRect();
+          return (e.clientX - (rect.left + rect.width / 2)) * geometry.ux +
+            (e.clientY - (rect.top + rect.height / 2)) * geometry.uy;
+        }
+
+        root.addEventListener('pointerenter', e => sweep(along(e) > 0 ? -1 : 1));
+        root.addEventListener('pointerleave', e => sweep(along(e) > 0 ? 1 : -1));
+        new ResizeObserver(measure).observe(root);
+        measure();
+      })();
+    </script>
+  <script>
+    /* ── Idle Character Speech Bubble with TextType (rise + typo + backspace) ── */
+    (function () {
+      const bubble = document.getElementById('heroIdleBubble');
+      const typedEl = document.getElementById('idleTypedChars');
+      const canvas = document.getElementById('heroCanvas');
+      const hoverTooltip = document.getElementById('heroTooltip');
+      if (!bubble || !typedEl || !canvas) return;
+
+      const quips = [
+        'Coffee first, code second.',
+        'Still tweaking that shader...',
+        'Click me to see who I am!',
+        'Check the monitor for projects.',
+        'Porsche posters > everything.',
+        'Fueled by lo-fi & caffeine.'
+      ];
+
+      const NEIGHBORS = {
+        a:'qwsz', b:'vghn', c:'xdfv', d:'serfcx', e:'wsdr', f:'drtgvc',
+        g:'ftyhbv', h:'gyujnb', i:'ujko', j:'huikmn', k:'jiolm', l:'kop',
+        m:'njk', n:'bhjm', o:'iklp', p:'ol', q:'wa', r:'edft', s:'awedxz',
+        t:'rfgy', u:'yhji', v:'cfgb', w:'qase', x:'zsdc', y:'tghu', z:'asx'
+      };
+
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let quipIdx = Math.floor(Math.random() * quips.length);
+      let timer = 0;
+      let isHovering = false;
+
+      function positionBubble() {
+        const rect = canvas.getBoundingClientRect();
+        bubble.style.left = (rect.left + rect.width * 0.62) + 'px';
+        bubble.style.top = (rect.top + rect.height * 0.20) + 'px';
+      }
+
+      if (hoverTooltip) {
+        const obs = new MutationObserver(() => {
+          isHovering = hoverTooltip.classList.contains('visible');
+          if (isHovering) bubble.classList.remove('visible');
+        });
+        obs.observe(hoverTooltip, { attributes: true, attributeFilter: ['class'] });
+      }
+
+      function appendChar(ch) {
+        const span = document.createElement('span');
+        span.className = 'text-type__char';
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        typedEl.appendChild(span);
+        if (!reduce && typeof span.animate === 'function') {
+          span.animate(
+            [{ opacity: 0, top: '0.55em' }, { opacity: 1, top: '0em' }],
+            { duration: 140, easing: 'cubic-bezier(0.34, 1.4, 0.64, 1)' }
+          );
+        }
+      }
+
+      function runQuip() {
+        const text = quips[quipIdx % quips.length];
+        quipIdx++;
+        typedEl.innerHTML = '';
+        positionBubble();
+        if (!isHovering) bubble.classList.add('visible');
+
+        let i = 0;
+        let typoPending = null;
+
+        function stepType() {
+          if (typoPending !== null) {
+            if (typedEl.lastChild) typedEl.removeChild(typedEl.lastChild);
+            typoPending = null;
+            timer = setTimeout(stepType, 30);
+            return;
+          }
+          if (i < text.length) {
+            const ch = text[i];
+            const keys = NEIGHBORS[ch.toLowerCase()];
+            if (!reduce && keys && i > 2 && Math.random() < 0.08) {
+              const wrong = keys[Math.floor(Math.random() * keys.length)];
+              appendChar(ch === ch.toLowerCase() ? wrong : wrong.toUpperCase());
+              typoPending = true;
+              timer = setTimeout(stepType, 85);
+              return;
+            }
+            appendChar(ch);
+            i++;
+            timer = setTimeout(stepType, 16 + Math.random() * 14);
+          } else {
+            timer = setTimeout(stepDelete, 2600);
+          }
+        }
+
+        function stepDelete() {
+          if (typedEl.lastChild) {
+            typedEl.removeChild(typedEl.lastChild);
+            timer = setTimeout(stepDelete, 10);
+          } else {
+            bubble.classList.remove('visible');
+            timer = setTimeout(runQuip, 2000);
+          }
+        }
+
+        stepType();
+      }
+
+      window.addEventListener('resize', positionBubble);
+      timer = setTimeout(runQuip, 3900);
+    })();
+  </script>
+</body>
+
+</html>
